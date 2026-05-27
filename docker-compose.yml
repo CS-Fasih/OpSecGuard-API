@@ -1,0 +1,28 @@
+# OpSecGuard API - Docker Compose
+# Quick local deployment with a single command.
+#
+# Usage:
+#   docker compose up --build
+#   docker compose up -d         # detached mode
+
+services:
+  opsecguard-api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    ports:
+      - "8000:8000"
+    environment:
+      - HOST=0.0.0.0
+      - PORT=8000
+      - WORKERS=4
+      - LOG_LEVEL=info
+      - ENABLE_ENTROPY=false
+      - MAX_BATCH_SIZE=50000
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
