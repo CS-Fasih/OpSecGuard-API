@@ -31,14 +31,16 @@ router = APIRouter(prefix="/v1/scan", tags=["scanning"])
         422: {"description": "Validation error in request payload."},
     },
 )
-async def scan_batch_endpoint(request: ScanRequest) -> ScanResponse:
+def scan_batch_endpoint(request: ScanRequest) -> ScanResponse:
     """
     Batch log scanning endpoint.
 
-    Despite being declared as async, the actual scanning work is
-    synchronous and sequential — FastAPI will run it on the event loop
-    thread since the function body is CPU-bound and completes in < 10ms
-    for typical batches. This avoids thread pool overhead.
+    Declared as a standard synchronous `def` (NOT `async def`) so that
+    FastAPI automatically runs it in an external thread pool. This is
+    critical because scan_batch() is a CPU-bound synchronous operation
+    (regex loops with no await points). If declared as `async def`, the
+    CPU-heavy work would block the main event loop, freezing all
+    concurrent requests, WebSocket streams, and health checks.
 
     For extremely large batches (> MAX_BATCH_SIZE), a 400 error is returned
     to protect server resources.
